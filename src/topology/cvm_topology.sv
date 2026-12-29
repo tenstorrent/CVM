@@ -18,6 +18,11 @@ package cvm_topology;
     return path_id + num;
   endfunction
 
+  import "DPI-C" cvm_topology_get_from_hierarchy =
+    function int unsigned get_from_hierarchy (input string hierarchy, input int unsigned id);
+  import "DPI-C" cvm_topology_get_from_type =
+    function int unsigned get_from_type (input string typ, input int unsigned id);
+
 `define TOPOLOGY                                     \
     parameter type TOPOLOGY          =     int,      \
     parameter TOPOLOGY topology      =       0

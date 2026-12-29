@@ -10,7 +10,6 @@
 
 #include <cstdint>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -65,18 +64,11 @@ namespace cvm {
 
 extern "C" {
 
-  // A name without a '.' is a type, as in REGISTRY_register, so both sides of a
-  // monitor name their location the same way.
   std::uint32_t cvm_topology_get_from_hierarchy(const char* hierarchy, std::uint32_t id) {
-    const std::string_view name(hierarchy);
+    if (not cvm::static_topology::hierarchy_exists(hierarchy))
+      cvm::log(cvm::ERROR, "[topology] hierarchy {} is absent from the linked topology\n", hierarchy);
 
-    if (name.find('.') == std::string_view::npos and cvm::static_topology::type_exists(name))
-      return cvm::static_topology::get_from_type(name, id);
-
-    if (not cvm::static_topology::hierarchy_exists(name))
-      cvm::log(cvm::ERROR, "[topology] {} is neither a type nor a hierarchy of the linked topology\n", name);
-
-    return cvm::static_topology::get_from_hierarchy(name, id);
+    return cvm::static_topology::get_from_hierarchy(hierarchy, id);
   }
 
   std::uint32_t cvm_topology_get_from_type(const char* type, std::uint32_t id) {

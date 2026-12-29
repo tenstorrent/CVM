@@ -89,9 +89,10 @@ TEST(StaticTopology, RuntimeFacadeForwards) {
 TEST(StaticTopology, DpiLookupsUseLinkedTopology) {
   EXPECT_EQ(cvm_topology_get_from_hierarchy("TOP.CLUSTER.CORE", 4), topo::get_from_hierarchy("TOP.CLUSTER.CORE", 4));
   EXPECT_EQ(cvm_topology_get_from_hierarchy("TOP.CLUSTER.CORE", 6), topo::null);
-  EXPECT_EQ(cvm_topology_get_from_hierarchy("CORE", 5), topo::get_from_type("CORE", 5));
-  EXPECT_EQ(cvm_topology_get_from_hierarchy("FABRIC", 1), topo::get_from_hierarchy("TOP.CLUSTER", 1));
-  EXPECT_EQ(cvm_topology_get_from_hierarchy("NOT_A_TYPE", 0), topo::null);
+  EXPECT_EQ(cvm_topology_get_from_hierarchy("TOP.IO.PORT[1]", 1), topo::get_from_hierarchy("TOP.IO.PORT[1]", 1));
+  EXPECT_EQ(cvm_topology_get_from_hierarchy("CORE", 0), topo::null);
+  EXPECT_EQ(cvm_topology_get_from_hierarchy("TOP.NOT_A_NODE", 0), topo::null);
+  EXPECT_EQ(cvm_topology_get_from_type("FABRIC", 1), topo::get_from_hierarchy("TOP.CLUSTER", 1));
   EXPECT_EQ(cvm_topology_get_from_type("CORE", 5), topo::get_from_type("CORE", 5));
   EXPECT_EQ(cvm_topology_get_from_type("NOT_A_TYPE", 0), topo::null);
 }

@@ -1,3 +1,5 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("//:defs.bzl", "packet_gen", "topology_gen")
 load("@rules_hdl//verilog:providers.bzl", "verilog_library")
 load("@rules_verilator//verilator:defs.bzl", "verilator_cc_library")
@@ -9,6 +11,37 @@ topology_gen(
         "alwayslink": True,
         "linkstatic": True,
     },
+)
+
+# The same packets sized from an attrs yml instead of the topology; the
+# generated code is identical.
+genrule(
+    name = "attrs_transactions_yml",
+    srcs = ["transactions.yml"],
+    outs = ["attrs_transactions.yml"],
+    cmd = "sed -e 's/TOP\\.CLUSTER\\.CORE\\./core_attrs./g' -e 's/TOP\\.CLUSTER\\.AXI/axi_attrs/g' $< > $@",
+)
+
+packet_gen(
+    name = "attrs_transactions",
+    srcs = ["shared_fields.yml", "attrs_transactions.yml"],
+    attrs = ["attrs.yml"],
+    topology = "topology",
+    package = "transactions",
+)
+
+[
+    diff_test(
+        name = "attrs_transactions_{}_test".format(ext),
+        file1 = "transactions.{}".format(ext),
+        file2 = "attrs_transactions/transactions.{}".format(ext),
+    )
+    for ext in ["sv", "hpp"]
+]
+
+build_test(
+    name = "attrs_transactions_build_test",
+    targets = [":attrs_transactions_cc"],
 )
 
 packet_gen(

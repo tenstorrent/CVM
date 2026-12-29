@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: © 2026 Tenstorrent USA, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+# topology.yml holds an empty list attribute, which has no SystemVerilog form.
+
+port_a: &port_a
+  ID_WIDTH: 12
+
+port_b: &port_b
+  count: 2
+  ID_WIDTH: 10
+
+top:
+  cluster:
+    count: 2
+    type:
+      - cluster
+      - fabric
+    core:
+      count: 3
+      type:
+        - core
+      attrs:
+        WIDTH: 2
+  io:
+    count: 1
+    type:
+      - io
+    port:
+      type:
+        - port
+      attrs: [*port_a, *port_b]

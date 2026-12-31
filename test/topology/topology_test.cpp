@@ -1,12 +1,18 @@
 // SPDX-FileCopyrightText: © 2026 Tenstorrent USA, Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+#include <cstdint>
 #include <string>
 
 #include <gtest/gtest.h>
 
 #include "cvm/topology.hpp"
 #include "cvm/topology_defs.hpp"
+
+extern "C" {
+  std::uint32_t cvm_topology_get_from_hierarchy(const char* hierarchy, std::uint32_t id);
+  std::uint32_t cvm_topology_get_from_type(const char* type, std::uint32_t id);
+}
 
 namespace {
 
@@ -77,4 +83,16 @@ TEST(StaticTopology, RuntimeFacadeForwards) {
   EXPECT_EQ(cvm::topology::list_attr(core, "LANES").second.size(), 3u);
   EXPECT_FALSE(cvm::topology::list_attr(core, "NOT_A_LIST").first);
   EXPECT_EQ(cvm::topology::name(core), "CORE");
+}
+
+// The lookups SystemVerilog imports resolve against the linked topology.
+TEST(StaticTopology, DpiLookupsUseLinkedTopology) {
+  EXPECT_EQ(cvm_topology_get_from_hierarchy("TOP.CLUSTER.CORE", 4), topo::get_from_hierarchy("TOP.CLUSTER.CORE", 4));
+  EXPECT_EQ(cvm_topology_get_from_hierarchy("TOP.CLUSTER.CORE", 6), topo::null);
+  EXPECT_EQ(cvm_topology_get_from_hierarchy("TOP.IO.PORT[1]", 1), topo::get_from_hierarchy("TOP.IO.PORT[1]", 1));
+  EXPECT_EQ(cvm_topology_get_from_hierarchy("CORE", 0), topo::null);
+  EXPECT_EQ(cvm_topology_get_from_hierarchy("TOP.NOT_A_NODE", 0), topo::null);
+  EXPECT_EQ(cvm_topology_get_from_type("FABRIC", 1), topo::get_from_hierarchy("TOP.CLUSTER", 1));
+  EXPECT_EQ(cvm_topology_get_from_type("CORE", 5), topo::get_from_type("CORE", 5));
+  EXPECT_EQ(cvm_topology_get_from_type("NOT_A_TYPE", 0), topo::null);
 }

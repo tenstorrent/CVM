@@ -8,10 +8,12 @@
 // unit that cannot resolve its lookups at compile time still links against the
 // same data.
 
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "cvm/logger.hpp"
 #include "cvm/topology.hpp"
 #include "cvm/topology_defs.hpp"
 
@@ -57,5 +59,22 @@ namespace cvm {
     std::string name(loc_t loc) {
       return std::string(cvm::static_topology::name(loc));
     }
+  }
+}
+
+extern "C" {
+
+  std::uint32_t cvm_topology_get_from_hierarchy(const char* hierarchy, std::uint32_t id) {
+    if (not cvm::static_topology::hierarchy_exists(hierarchy))
+      cvm::log(cvm::ERROR, "[topology] hierarchy {} is absent from the linked topology\n", hierarchy);
+
+    return cvm::static_topology::get_from_hierarchy(hierarchy, id);
+  }
+
+  std::uint32_t cvm_topology_get_from_type(const char* type, std::uint32_t id) {
+    if (not cvm::static_topology::type_exists(type))
+      cvm::log(cvm::ERROR, "[topology] type {} is absent from the linked topology\n", type);
+
+    return cvm::static_topology::get_from_type(type, id);
   }
 }

@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: © 2026 Tenstorrent USA, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+# The values of topology.yml that transactions.yml references, as plain
+# attributes: a mapping, a list value and a list of mappings.
+
+core_attrs:
+  WIDTH: 2
+  S: [1, 2, 3]
+
+axi_defaults: &axi_defaults
+  ADDR_WIDTH: 52
+  DATA_WIDTH: 256
+  ID_WIDTH: 10
+
+axi_attrs:
+  - <<: *axi_defaults
+    ID_WIDTH: 12
+  - <<: *axi_defaults
+    ADDR_WIDTH: 64

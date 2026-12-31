@@ -172,9 +172,17 @@ class PacketStore:
     max_byte_transfer: int # beyond this the transfer is chunked up
 
     @classmethod
-    def load_file(cls, name, filename, topology):
-        query = Query(topology)
-        hierarchy = query.hierarchy()
+    def load_file(cls, name, filename, topology, attrs = None):
+        hierarchy = Query(topology).hierarchy()
+        variables = {k: getattr(hierarchy, k) for k in dir(hierarchy) if not k.startswith('__')}
+
+        if attrs:
+            # loaded as one document, so a file may use the anchors of an earlier one
+            merged_attrs = "\n".join(open(f).read() for f in attrs)
+            for k, v in (yaml.safe_load(merged_attrs) or dict()).items():
+                if k in variables:
+                    raise Exception(f"Attribute '{k}' is defined by both the attrs and the topology")
+                variables[k] = Attributes.wrap(v)
 
         packets = []
         ports = dict()
@@ -182,7 +190,7 @@ class PacketStore:
         max_byte_transfer = cls.transfer_word_bytes() * (sys.maxsize//cls.transfer_word_bytes())
 
         rendered = io.StringIO()
-        ctx = Context(rendered, **{k: getattr(hierarchy, k) for k in dir(hierarchy) if not k.startswith('__')})
+        ctx = Context(rendered, **variables)
         template = Template(filename = filename)
         try:
             template.render_context(ctx)
@@ -304,6 +312,34 @@ class PacketsGen:
 
 
 
+class Attributes:
+    """Mapping of an attrs yml whose keys read as members, so a packet
+    definition names a value the same way as one taken from the topology."""
+
+    def __init__(self, mapping):
+        self._mapping = mapping
+
+    @classmethod
+    def wrap(cls, value):
+        if isinstance(value, dict):
+            return cls({k: cls.wrap(v) for k, v in value.items()})
+        if isinstance(value, list):
+            return [cls.wrap(v) for v in value]
+        return value
+
+    def __getattr__(self, key):
+        try:
+            return self._mapping[key]
+        except KeyError:
+            raise AttributeError(f"Undefined attribute: {key}") from None
+
+    def __getitem__(self, key):
+        return self._mapping[key]
+
+    def __contains__(self, key):
+        return key in self._mapping
+
+
 def merge_definitions(definitions: list[str], merged: str):
     """Merge multiple yml definition files into a single file."""
     with open(merged, 'wb') as ostream:
@@ -322,13 +358,14 @@ if __name__ == "__main__":
     parser.add_argument("--cpp", help="name of generated cpp", required=True)
     parser.add_argument("--sv" , help="name of generated sv", required=True)
     parser.add_argument("--topology", help="name of topology json", required=True)
+    parser.add_argument("--attrs", nargs='+', default=[], help="yml files of attributes the definitions may reference; merged in the order given")
     parser.add_argument("--merged", help="merged yml file to generate", required=True)
 
     args = parser.parse_args()
 
     merge_definitions(args.definitions, args.merged)
 
-    p = PacketStore.load_file(args.name, args.merged, args.topology)
+    p = PacketStore.load_file(args.name, args.merged, args.topology, args.attrs)
     g = PacketsGen(p)
 
     for t in ['hpp', 'cpp', 'sv']:

@@ -33,6 +33,10 @@ def _packet_gen_impl(ctx):
     inputs = ctx.files.srcs + [ctx.file.topology]
     outputs = [hpp, cpp, sv, merged]
 
+    if ctx.files.attrs:
+      args.add_all("--attrs", ctx.files.attrs)
+      inputs.extend(ctx.files.attrs)
+
     ctx.actions.run(
         arguments = [args],
         executable = ctx.executable._gen,
@@ -58,6 +62,9 @@ _packet_gen = rule(
             mandatory = True,
             allow_single_file = [".json"],
         ),
+        "attrs": attr.label_list(
+            allow_files = True,
+        ),
         "package": attr.string(
         ),
         "hpp": attr.output(
@@ -79,7 +86,15 @@ _packet_gen = rule(
     ],
 )
 
-def packet_gen(name, topology, package = "", visibility = None, cc_attrs = {}, **kwargs):
+def packet_gen(name, topology, attrs = [], package = "", visibility = None, cc_attrs = {}, **kwargs):
+    """Generates the packets of `srcs` as SystemVerilog and C++.
+
+    A definition takes its sizes from `topology` (as ${TOP.<path>.<attr>}),
+    from `attrs`, or from both. `attrs` are plain yml files, merged in the
+    order given so that one may use the anchors of another; each top-level key
+    of the result is a variable of the definitions. Packets sized from `attrs`
+    alone generate the same code under any topology.
+    """
 
     hpp = name + ".hpp"
     cpp = name + ".cpp"
@@ -99,6 +114,7 @@ def packet_gen(name, topology, package = "", visibility = None, cc_attrs = {}, *
         sv   = sv,
         merged = merged,
         topology = topology + "_json",
+        attrs = attrs,
         package = package,
         visibility = visibility,
         **kwargs,

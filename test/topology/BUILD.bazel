@@ -1,3 +1,5 @@
+load("@rules_hdl//verilog:providers.bzl", "verilog_library")
+load("@rules_verilator//verilator:defs.bzl", "verilator_cc_library")
 load("//:defs.bzl", "topology_gen")
 
 topology_gen(
@@ -23,4 +25,40 @@ cc_test(
         "//:topology",
         "@com_google_googletest//:gtest_main",
     ],
+)
+
+topology_gen(
+    name = "sv_topology",
+    srcs = ["sv_topology.yml"],
+)
+
+verilog_library(
+    name = "topology_sv_test_sv",
+    srcs = ["topology_sv_test.sv"],
+    deps = [":sv_topology_sv"],
+    top_module = "topology_sv_test",
+)
+
+verilator_cc_library(
+    name = "topology_sv_test_veri_lib",
+    module = ":topology_sv_test_sv",
+    vopts = ["--assert"],
+)
+
+cc_binary(
+    name = "topology_sv_test",
+    srcs = ["topology_sv_test.cpp"],
+    deps = [
+        ":sv_topology",
+        ":topology_sv_test_veri_lib",
+        "//:topology",
+        "@com_google_googletest//:gtest_main",
+    ],
+)
+
+sh_test(
+    name = "sh_topology_sv_test",
+    srcs = ["sim.sh"],
+    args = ["$(location :topology_sv_test)"],
+    data = [":topology_sv_test"],
 )
